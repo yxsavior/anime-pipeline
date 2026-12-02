@@ -43,7 +43,8 @@ def extract_api_data():
 
             if page >= settings.MAX_PAGES:
                 logging.info(
-                    f"Reached maximum page limit of {settings.MAX_PAGES}. Stopping extraction."
+                    "Reached maximum page limit of %s. Stopping extraction.",
+                    settings.MAX_PAGES,
                 )
                 break
 

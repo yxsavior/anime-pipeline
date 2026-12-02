@@ -12,15 +12,11 @@ def get_top_anime(page):
             timeout=settings.REQUEST_TIMEOUT,
         )
 
-    except (
-        requests.exceptions.Timeout
-    ):  # “Se a requisição estourar o tempo limite, capture esse erro aqui.”
-        raise TimeoutError("The request timed out. Please try again later.")
+    except requests.exceptions.Timeout as err:
+        raise TimeoutError("The request timed out. Please try again later.") from err
 
-    except (
-        requests.exceptions.RequestException
-    ) as e:  # “Se ocorrer algum outro erro de requisição, capture esse erro aqui.”
-        raise Exception(f"Error occurred while fetching API data: {e}")
+    except requests.exceptions.RequestException as err:
+        raise Exception(f"Error occurred while fetching API data: {err}") from err
 
     if response.status_code == 200:
         return response.json()

@@ -16,7 +16,7 @@ def validate_required_fields(
             validation_results["required_fields"][table_name]["invalids"].append(record)
 
 
-# validação de duplicados (garantir que chaves naturais não aparecem duas vezes em animes)
+# validação de duplicados: mal_id não pode se repetir em animes
 def validate_duplicates(transformed_data, validation_results):
     anime_ids = set()
     for anime in transformed_data.get("animes", []):
@@ -58,11 +58,7 @@ def validate_relationships(
             validation_results["relationships"][table]["invalids"].append(relationship)
 
 
-# -------------------------------------------------------------------------------------------------------------------------
-
-"""Bloco da função principal de validação. Orquestra todas as validações acima."""
-
-
+# Função principal: orquestra todas as validações acima.
 def validate(transformed_data):
     validation_results = {
         "required_fields": {
@@ -172,11 +168,7 @@ def validate(transformed_data):
     return validation_results
 
 
-# -------------------------------------------------------------------------------------------------------------------------
-"""Bloco de resumo dos resultados de validação.
-Imprime no console o total de registros e o total de registros inválidos por chave."""
-
-
+# Resumo: total de registros e de inválidos por chave.
 def print_validation_report(transformed_data):
     validation_results = validate(transformed_data)
     for key, data in validation_results.items():
@@ -194,10 +186,7 @@ def print_validation_report(transformed_data):
             print(f"mal_id: {anime['mal_id']} | Title: {anime['title']}")
 
 
-# -------------------------------------------------------------------------------------------------------------------------
-"""Salva os dados prontos pro PostgreSQL em data/processed."""
-
-
+# Salva em data/processed os dados prontos para o PostgreSQL.
 def save_validated_data(transformed_data, date):
     output_dir = Path(settings.PROCESSED_DATA_DIR) / date
 
