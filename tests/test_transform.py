@@ -1,0 +1,37 @@
+import json
+
+from src.config import settings
+from src.transformation.transform import transform_data
+
+
+def make_anime(mal_id, genres):
+    return {
+        "mal_id": mal_id,
+        "title": f"Anime {mal_id}",
+        "type": "TV",
+        "episodes": 12,
+        "status": "Finished Airing",
+        "rating": "PG-13",
+        "score": 8.0,
+        "scored_by": 100,
+        "season": "fall",
+        "year": 2023,
+        "genres": genres,
+        "themes": [],
+        "studios": [],
+    }
+
+
+def test_shared_genre_is_stored_once(tmp_path, monkeypatch):
+    action = {"mal_id": 1, "name": "Action"}
+    page = {"data": [make_anime(10, [action]), make_anime(20, [action])]}
+
+    folder = tmp_path / "2026-01-01"
+    folder.mkdir()
+    (folder / "page_1.json").write_text(json.dumps(page), encoding="utf-8")
+    monkeypatch.setattr(settings, "RAW_DATA_DIR", tmp_path)
+
+    result = transform_data("2026-01-01")
+
+    assert result["genres"] == [action]
+    assert len(result["anime_genres"]) == 2
