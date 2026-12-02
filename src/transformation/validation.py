@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 from src.config import settings
@@ -151,6 +152,9 @@ def validate(transformed_data):
         studio_ids,
     )
 
+    # permite animes anunciados para o ano que vem
+    max_year = date.today().year + 1
+
     # validações de atributos usando as expressões lambdas em vez de funções separadas
     validate_attribute(
         "score", transformed_data, lambda x: 0 <= x <= 10, validation_results
@@ -159,7 +163,7 @@ def validate(transformed_data):
         "episodes", transformed_data, lambda x: x >= 0, validation_results
     )
     validate_attribute(
-        "year", transformed_data, lambda x: 1960 <= x < 2027, validation_results
+        "year", transformed_data, lambda x: 1960 <= x <= max_year, validation_results
     )
     validate_attribute(
         "scored_by", transformed_data, lambda x: x >= 0, validation_results
