@@ -1,11 +1,12 @@
-import time
 import logging
-from pathlib import Path
+import time
 from datetime import date
+from pathlib import Path
 
 from src.config import settings
-from src.utils.storage import save_json_file
 from src.ingestion.api_client import get_top_anime
+from src.utils.storage import save_json_file
+
 
 def extract_api_data():
 
@@ -31,21 +32,19 @@ def extract_api_data():
 
             # salvar JSON recebido usando o storage
             save_json_file(
-            data=data, 
-            directory=output_dir, 
-            filename=f"top_anime_page_{page}.json"
+                data=data, directory=output_dir, filename=f"top_anime_page_{page}.json"
             )
 
-            logging.info(
-                f"Saved page {page} with {len(data['data'])} records"
-            )
+            logging.info(f"Saved page {page} with {len(data['data'])} records")
 
             # verificar se existe próxima página; senão, parar
-            if not data['pagination']['has_next_page']:
+            if not data["pagination"]["has_next_page"]:
                 break
 
             if page >= settings.MAX_PAGES:
-                logging.info(f"Reached maximum page limit of {settings.MAX_PAGES}. Stopping extraction.")
+                logging.info(
+                    f"Reached maximum page limit of {settings.MAX_PAGES}. Stopping extraction."
+                )
                 break
 
             # evita exceder o limite de requisições da API
@@ -53,7 +52,7 @@ def extract_api_data():
 
             page += 1
 
-         # tratar exceções e registrar erros
+        # tratar exceções e registrar erros
         except Exception:
             logging.exception("Error during extraction")
             break

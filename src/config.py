@@ -1,11 +1,12 @@
 import os
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 load_dotenv()
 
-class Settings:
 
+class Settings:
     # PostgreSQL
     POSTGRES_HOST = os.getenv("POSTGRES_HOST")
     POSTGRES_PORT = os.getenv("POSTGRES_PORT")
@@ -33,5 +34,6 @@ class Settings:
             f"{self.POSTGRES_PORT}/"
             f"{self.POSTGRES_DB}"
         )
+
 
 settings = Settings()

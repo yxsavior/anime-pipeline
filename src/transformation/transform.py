@@ -3,6 +3,7 @@ from pathlib import Path
 
 from src.config import settings
 
+
 def transform_data(date):
 
     # localizar os arquivos da Bronze
@@ -24,9 +25,8 @@ def transform_data(date):
 
     # percorrer todos os arquivos JSON da Bronze
     for file_path in json_folder_path.glob("*.json"):
-        
         # carregar um arquivo JSON
-        with open(file_path, "r", encoding="utf-8") as f:
+        with open(file_path, encoding="utf-8") as f:
             data = json.load(f)
 
         animes_data = data["data"]
@@ -92,13 +92,13 @@ def transform_data(date):
 
     # agrupar todas as entidades transformadas
     transformed_data = {
-        'animes': animes,
-        'genres': genres,
-        'anime_genres': anime_genres,
-        'themes': themes,
-        'anime_themes': anime_themes,
-        'studios': studios,
-        'anime_studios': anime_studios
+        "animes": animes,
+        "genres": genres,
+        "anime_genres": anime_genres,
+        "themes": themes,
+        "anime_themes": anime_themes,
+        "studios": studios,
+        "anime_studios": anime_studios,
     }
 
     return transformed_data

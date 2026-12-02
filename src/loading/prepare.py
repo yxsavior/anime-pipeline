@@ -1,7 +1,8 @@
-from pathlib import Path
 import json
+from pathlib import Path
 
 from src.config import settings
+
 
 def read_json(filename, date):
     folder = Path(settings.PROCESSED_DATA_DIR) / date
@@ -9,13 +10,12 @@ def read_json(filename, date):
     with open(folder / f"{filename}.json", encoding="utf-8") as f:
         return json.load(f)
 
+
 # transformar uma lista de dicionários em uma lista de tuplas
 # genre, theme, studio
 def prepare_lookup(records):
-    return [
-        (record["mal_id"], record["name"])
-        for record in records
-    ]
+    return [(record["mal_id"], record["name"]) for record in records]
+
 
 def prepare_anime(animes):
     return [
@@ -34,11 +34,10 @@ def prepare_anime(animes):
         for anime in animes
     ]
 
+
 def prepare_relationship(records, left_key, right_key):
-    return [
-        (record[left_key], record[right_key])
-        for record in records
-    ]
+    return [(record[left_key], record[right_key]) for record in records]
+
 
 # lê os JSONs (dicionários) processados e adapta os registros
 # para o formato esperado pelo executemany() que é uma lista de tuplas
