@@ -24,38 +24,32 @@ def extract_api_data():
 
     # enquanto existir página:
     while True:
-        try:
-            logging.info(f"Fetching page {page}")
+        logging.info(f"Fetching page {page}")
 
-            # chamar API
-            data = get_top_anime(page)
+        # chamar API
+        data = get_top_anime(page)
 
-            # salvar JSON recebido usando o storage
-            save_json_file(
-                data=data, directory=output_dir, filename=f"top_anime_page_{page}.json"
-            )
+        # salvar JSON recebido usando o storage
+        save_json_file(
+            data=data, directory=output_dir, filename=f"top_anime_page_{page}.json"
+        )
 
-            logging.info(f"Saved page {page} with {len(data['data'])} records")
+        logging.info(f"Saved page {page} with {len(data['data'])} records")
 
-            # verificar se existe próxima página; senão, parar
-            if not data["pagination"]["has_next_page"]:
-                break
-
-            if page >= settings.MAX_PAGES:
-                logging.info(
-                    "Reached maximum page limit of %s. Stopping extraction.",
-                    settings.MAX_PAGES,
-                )
-                break
-
-            # evita exceder o limite de requisições da API
-            time.sleep(settings.REQUEST_DELAY)
-
-            page += 1
-
-        # tratar exceções e registrar erros
-        except Exception:
-            logging.exception("Error during extraction")
+        # verificar se existe próxima página; senão, parar
+        if not data["pagination"]["has_next_page"]:
             break
+
+        if page >= settings.MAX_PAGES:
+            logging.info(
+                "Reached maximum page limit of %s. Stopping extraction.",
+                settings.MAX_PAGES,
+            )
+            break
+
+        # evita exceder o limite de requisições da API
+        time.sleep(settings.REQUEST_DELAY)
+
+        page += 1
 
     logging.info("Extraction completed")
