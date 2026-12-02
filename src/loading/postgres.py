@@ -14,7 +14,7 @@ def insert_genres(conn, genres):
             """
             INSERT INTO genre (mal_id, name)
             VALUES (%s, %s)
-            ON CONFLICT (mal_id) DO NOTHING
+            ON CONFLICT (mal_id) DO UPDATE SET name = EXCLUDED.name
             """,
             genres,
         )
@@ -26,7 +26,7 @@ def insert_themes(conn, themes):
             """
             INSERT INTO theme (mal_id, name)
             VALUES (%s, %s)
-            ON CONFLICT (mal_id) DO NOTHING
+            ON CONFLICT (mal_id) DO UPDATE SET name = EXCLUDED.name
             """,
             themes,
         )
@@ -38,7 +38,7 @@ def insert_studios(conn, studios):
             """
             INSERT INTO studio (mal_id, name)
             VALUES (%s, %s)
-            ON CONFLICT (mal_id) DO NOTHING
+            ON CONFLICT (mal_id) DO UPDATE SET name = EXCLUDED.name
             """,
             studios,
         )
@@ -64,7 +64,16 @@ def insert_animes(conn, animes):
                 %s,%s,%s,%s,%s,
                 %s,%s,%s,%s,%s
             )
-            ON CONFLICT (mal_id) DO NOTHING
+            ON CONFLICT (mal_id) DO UPDATE SET
+                title = EXCLUDED.title,
+                type = EXCLUDED.type,
+                episodes = EXCLUDED.episodes,
+                status = EXCLUDED.status,
+                rating = EXCLUDED.rating,
+                score = EXCLUDED.score,
+                scored_by = EXCLUDED.scored_by,
+                season = EXCLUDED.season,
+                year = EXCLUDED.year
             """,
             animes,
         )
