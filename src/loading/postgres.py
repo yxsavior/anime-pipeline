@@ -3,8 +3,10 @@ import psycopg
 from src.config import settings
 from src.loading.prepare import prepare_processed_data
 
+
 def connect():
     return psycopg.connect(settings.DATABASE_URL)
+
 
 def insert_genres(conn, genres):
     with conn.cursor() as cur:
