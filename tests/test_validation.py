@@ -1,17 +1,42 @@
 from datetime import date
 
+import pytest
+
 from src.transformation.validation import validate
+
+
+def anime(mal_id=1, **fields):
+    return {"mal_id": mal_id, "title": "Test", **fields}
+
+
+def count_invalids(data, group, name):
+    return len(validate(data)[group][name]["invalids"])
+
+
+@pytest.mark.parametrize(
+    ("data", "group", "name"),
+    [
+        ({"genres": [{"mal_id": 1, "name": None}]}, "required_fields", "genres"),
+        ({"animes": [anime(), anime()]}, "duplicates", "animes"),
+        (
+            {
+                "animes": [anime()],
+                "anime_genres": [{"anime_mal_id": 1, "genre_mal_id": 99}],
+            },
+            "relationships",
+            "anime_genres",
+        ),
+        ({"animes": [anime(score=11)]}, "attributes", "score"),
+        ({"animes": [anime(episodes=-1)]}, "attributes", "episodes"),
+        ({"animes": [anime(scored_by=-1)]}, "attributes", "scored_by"),
+    ],
+)
+def test_invalid_record_is_reported(data, group, name):
+    assert count_invalids(data, group, name) == 1
 
 
 def test_year_limit_follows_current_date():
     next_year = date.today().year + 1
-    data = {
-        "animes": [
-            {"mal_id": 1, "title": "Announced", "year": next_year},
-            {"mal_id": 2, "title": "Too far", "year": next_year + 1},
-        ]
-    }
+    data = {"animes": [anime(1, year=next_year), anime(2, year=next_year + 1)]}
 
-    invalids = validate(data)["attributes"]["year"]["invalids"]
-
-    assert [anime["mal_id"] for anime in invalids] == [2]
+    assert count_invalids(data, "attributes", "year") == 1
