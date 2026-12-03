@@ -10,7 +10,7 @@ def anime(mal_id=1, **fields):
 
 
 def count_invalids(data, group, name):
-    return len(validate(data)[group][name]["invalids"])
+    return len(validate(data)[f"{group}.{name}"])
 
 
 @pytest.mark.parametrize(
