@@ -77,6 +77,13 @@ def validate(data):
     return results
 
 
-def print_validation_report(data):
+def check_data(data):
+    errors = []
+
     for check, invalids in validate(data).items():
         logging.info("%s: %d invalid", check, len(invalids))
+        if invalids:
+            errors.append(f"{check}: {len(invalids)} (e.g. {invalids[0]})")
+
+    if errors:
+        raise ValueError("Data validation failed. " + "; ".join(errors))

@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from src.transformation.validation import validate
+from src.transformation.validation import check_data, validate
 
 
 def anime(mal_id=1, **fields):
@@ -40,3 +40,8 @@ def test_year_limit_follows_current_date():
     data = {"animes": [anime(1, year=next_year), anime(2, year=next_year + 1)]}
 
     assert count_invalids(data, "attributes", "year") == 1
+
+
+def test_invalid_data_stops_pipeline():
+    with pytest.raises(ValueError, match="attributes.score: 1"):
+        check_data({"animes": [anime(score=11)]})
