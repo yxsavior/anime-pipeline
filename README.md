@@ -1,112 +1,91 @@
 # Anime Pipeline
+
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-Pipeline de Engenharia de Dados desenvolvido em Python para ingestão, transformação, validação e carga de dados da Tenrai API em PostgreSQL, seguindo uma arquitetura em camadas Bronze, Silver e Gold.
-
-> **Nota:** O projeto foi iniciado utilizando a Jikan API. Durante o desenvolvimento, a fonte foi substituída pela Tenrai API devido à indisponibilidade da Jikan. O notebook `api_exploration.ipynb` e o documento `source_analysis.md` ainda serão atualizados para refletir essa mudança. Essa pendência é apenas documental.
+Pipeline de engenharia de dados em Python que coleta o ranking de animes da Tenrai API, valida os dados, carrega no PostgreSQL e guarda um histórico diário das métricas.
 
 ## Arquitetura
 
-```text
-┌────────────┐
-│ Tenrai API │
-└─────┬──────┘
-      │
-      ▼
-┌────────────┐      ┌────────────────────┐      ┌────────────────┐      ┌────────────┐      ┌────────────┐
-│ Bronze     │ ───> │ Transformation     │ ───> │ Processed      │ ───> │ Silver     │ ───> │ Gold       │
-│ Raw JSON   │      │  Validation        │      │     JSON       │      │ PostgreSQL │      │ Analytics  │
-└────────────┘      └────────────────────┘      └────────────────┘      └────────────┘      └────────────┘
+```mermaid
+flowchart LR
+    API[Tenrai API] -->|extração| RAW[("Bronze<br/>JSON bruto por data")]
+    RAW -->|transformação| VAL{Validação}
+    VAL -->|inválido| STOP[Pipeline interrompido]
+    VAL -->|válido| PROC[("JSON processado")]
+    PROC -->|carga| DB[("Silver<br/>PostgreSQL")]
+    DB -.-> GOLD["Gold<br/>análises em SQL (planejada)"]
 ```
 
-## Funcionalidades implementadas
+## O que o pipeline faz
 
-* Consumo paginado da Tenrai API
-* Armazenamento dos dados brutos (Bronze)
-* Modelagem relacional
-* Transformação dos dados
-* Validação de qualidade
-* Persistência intermediária em JSON
-* Carga no PostgreSQL (Silver)
+- Extrai até 40 páginas do ranking (cerca de 1000 animes), com retry em erros temporários
+- Preserva o JSON bruto por data de coleta
+- Remove animes repetidos entre páginas
+- Interrompe a execução se houver dados inválidos
+- Atualiza os registros existentes (upsert) e substitui os vínculos de cada anime
+- Guarda um snapshot diário de nota, votos, posição, popularidade, membros e favoritos
 
-## Tecnologias
+## Como executar
 
-* Python
-* PostgreSQL
-* SQL
-* Docker
-* Requests
-* psycopg
+Requisitos: Python 3.12+, Docker e Git.
 
-## Estrutura do projeto
+```bash
+git clone https://github.com/yxsavior/anime-pipeline.git
+cd anime-pipeline
+python -m venv .venv
+source .venv/bin/activate       # Windows (PowerShell): .venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+cp .env.example .env
+docker compose up -d
+python -m src.main
+```
+
+Para reprocessar uma coleta já salva, sem chamar a API:
+
+```bash
+python -m src.main --date AAAA-MM-DD --skip-extract
+```
+
+A API só fornece dados atuais, e reprocessar uma data antiga sobrescreve os valores atuais do banco.
+
+Se o volume do banco for anterior a uma mudança no schema, aplique-o novamente (cria apenas as tabelas que faltam):
+
+```bash
+docker compose exec postgres psql -U anime -d anime_db -f /docker-entrypoint-initdb.d/schema.sql
+```
+
+## Testes e qualidade
+
+```bash
+python -m pytest                          # todos (exige o banco ligado)
+python -m pytest -m "not integration"     # sem os testes de banco
+python -m ruff check .
+python -m ruff format --check .
+```
+
+## Estrutura
 
 ```text
 anime-pipeline/
-│
-├── .env.example              # Exemplo de variáveis de ambiente
-├── .gitignore
-├── README.md
-├── docker-compose.yml        # Serviços Docker
-├── pyproject.toml            # Configuração do projeto
-│
-├── data/
-│   ├── raw/                  # Dados brutos da API (por data)
-│   └── processed/            # Dados transformados (por data)
-│
-├── docs/
-│   ├── data_dictionary.md      # Dicionário de dados
-│   └── source_analysis.md      # Análise da API e da fonte de dados
-│
-├── notebooks/
-│   └── api_exploration.ipynb   # Exploração da API
-│
-├── sql/
-│   └── schema.sql
-│
+├── sql/schema.sql        # tabelas
 ├── src/
-│   ├── main.py
-│   ├── config.py
-│   │
-│   ├── ingestion/
-│   │   ├── api_client.py
-│   │   └── extract.py
-│   │
-│   ├── transformation/
-│   │   ├── transform.py
-│   │   └── validation.py
-│   │
-│   ├── loading/
-│   │   ├── prepare.py
-│   │   └── postgres.py
-│   │
-│   └── utils/
-│       └── storage.py
-│
-└── tests/
-    └── test_db.py
+│   ├── main.py           # orquestra as etapas
+│   ├── config.py         # configuração e variáveis de ambiente
+│   ├── ingestion/        # API e extração
+│   ├── transformation/   # transformação e validação
+│   ├── loading/          # carga no PostgreSQL
+│   └── utils/            # leitura e escrita de arquivos
+├── tests/
+├── docs/                 # em revisão
+└── notebooks/            # exploração inicial da API
 ```
 
-## Execução
-| Etapa                          | Comando                                                 |
-| ------------------------------ | --------------------------------------------------------|
-| Clonar repositório             | `git clone git@github.com:yxsavior/anime-pipeline.git`  |
-| Criar ambiente virtual         | `python -m venv .venv`                                  |
-| Ativar ambiente (Windows)      | `.venv\Scripts\activate`                                |
-| Ativar ambiente (Linux/macOS)  | `source .venv/bin/activate`                             |
-| Instalar dependências          | `pip install -e .`                                      |
-| Configurar variáveis ambiente  | `cp .env.example .env`                                  |
-| Subir PostgreSQL               | `docker compose up -d`                                  |
-| Executar pipeline              | `python -m src.main`                                    |
+## Próximas etapas
 
-> O projeto possui uma dependência opcional para notebooks de exploração da fonte de dados (`api_exploration.ipynb`). Caso seja necessário reproduzir essa etapa, instale o extra: `pip install -e ".[notebook]"`
-
-## Próximas etapas:
-
-> **Status atual:** a ingestão (Bronze), o processamento intermediário e a carga para o PostgreSQL (Silver) estão implementados. A camada analítica (Gold) será desenvolvida nas próximas etapas.
-
-* Consultas analíticas em SQL
-* Documentação técnica
-* Testes automatizados
-* Logs e métricas do pipeline
+- Camada Gold com análises em SQL
+- Logs e métricas
+- CI com GitHub Actions
+- Aplicação em Docker e orquestração com Airflow
+- Atualização de `docs/` e do notebook, que ainda citam a Jikan API (fonte usada no início do projeto)
