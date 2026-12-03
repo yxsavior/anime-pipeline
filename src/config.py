@@ -26,7 +26,7 @@ class Settings:
     PROCESSED_DATA_DIR = PROJECT_ROOT / "data" / "processed"
 
     @property
-    def DATABASE_URL(self):
+    def database_url(self):
         return (
             f"postgresql://{self.POSTGRES_USER}:"
             f"{self.POSTGRES_PASSWORD}@"
