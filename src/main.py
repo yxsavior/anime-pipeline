@@ -1,5 +1,7 @@
 import argparse
 import logging
+import time
+from contextlib import contextmanager
 from datetime import date
 
 from src.config import settings
@@ -23,6 +25,14 @@ def parse_args(argv=None):
     return args
 
 
+@contextmanager
+def timed_step(name):
+    logging.info("%s...", name)
+    start = time.perf_counter()
+    yield
+    logging.info("%s finished in %.1fs", name, time.perf_counter() - start)
+
+
 def main():
     args = parse_args()
     logging.basicConfig(
@@ -33,22 +43,25 @@ def main():
     settings.validate()
 
     run_date = args.date.isoformat()
+    logging.info("Pipeline started for date %s", run_date)
 
     if not args.skip_extract:
-        logging.info("Step 1/5: Extracting data from API...")
-        extract_api_data(run_date)
+        with timed_step("Extract"):
+            extract_api_data(run_date)
 
-    logging.info(f"Step 2/5: Transforming raw data for date: {run_date}")
-    transformed_data = transform_data(run_date)
+    with timed_step("Transform"):
+        data = transform_data(run_date)
+        for table, records in data.items():
+            logging.info("%s: %d records", table, len(records))
 
-    logging.info("Step 3/5: Validating data...")
-    check_data(transformed_data)
+    with timed_step("Validate"):
+        check_data(data)
 
-    logging.info(f"Step 4/5: Saving validated data for date: {run_date}")
-    save_processed_data(transformed_data, run_date)
+    with timed_step("Save processed"):
+        save_processed_data(data, run_date)
 
-    logging.info(f"Step 5/5: Loading data into PostgreSQL for date: {run_date}")
-    load_data(run_date)
+    with timed_step("Load"):
+        load_data(run_date)
 
     logging.info("Pipeline completed successfully.")
 

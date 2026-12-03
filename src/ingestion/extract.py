@@ -18,7 +18,7 @@ def extract_api_data(run_date):
     logging.info("Starting top anime extraction")
 
     while True:
-        logging.info(f"Fetching page {page}")
+        logging.info("Fetching page %s", page)
 
         data = get_top_anime(page)
 
@@ -26,7 +26,7 @@ def extract_api_data(run_date):
             data=data, directory=output_dir, filename=f"top_anime_page_{page}.json"
         )
 
-        logging.info(f"Saved page {page} with {len(data['data'])} records")
+        logging.info("Saved page %s with %d records", page, len(data["data"]))
 
         if not data["pagination"]["has_next_page"]:
             break
