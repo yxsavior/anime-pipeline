@@ -35,5 +35,21 @@ class Settings:
             f"{self.POSTGRES_DB}"
         )
 
+    def validate(self):
+        required = (
+            "POSTGRES_HOST",
+            "POSTGRES_PORT",
+            "POSTGRES_DB",
+            "POSTGRES_USER",
+            "POSTGRES_PASSWORD",
+        )
+        missing = [name for name in required if not getattr(self, name)]
+
+        if missing:
+            raise RuntimeError(
+                f"Missing environment variables: {', '.join(missing)}. "
+                "Check your .env file."
+            )
+
 
 settings = Settings()
