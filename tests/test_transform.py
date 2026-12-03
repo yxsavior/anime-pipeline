@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from src.config import settings
 from src.transformation.transform import transform_data
 
@@ -79,3 +81,10 @@ def test_snapshot_is_dated_with_run_date(tmp_path, monkeypatch):
             "favorites": 40,
         }
     ]
+
+
+def test_missing_raw_files_raise(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "RAW_DATA_DIR", tmp_path)
+
+    with pytest.raises(FileNotFoundError):
+        transform_data("2026-01-01")
