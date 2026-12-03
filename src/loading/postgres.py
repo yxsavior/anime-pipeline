@@ -141,6 +141,30 @@ def delete_anime_links(conn, animes):
     conn.execute("DELETE FROM anime_studio WHERE anime_mal_id = ANY(%s)", (ids,))
 
 
+def insert_snapshots(conn, snapshots):
+    with conn.cursor() as cur:
+        cur.executemany(
+            """
+            INSERT INTO anime_snapshot (
+                anime_mal_id, snapshot_date, score, scored_by,
+                rank, popularity, members, favorites
+            )
+            VALUES (
+                %(anime_mal_id)s, %(snapshot_date)s, %(score)s, %(scored_by)s,
+                %(rank)s, %(popularity)s, %(members)s, %(favorites)s
+            )
+            ON CONFLICT (anime_mal_id, snapshot_date) DO UPDATE SET
+                score = EXCLUDED.score,
+                scored_by = EXCLUDED.scored_by,
+                rank = EXCLUDED.rank,
+                popularity = EXCLUDED.popularity,
+                members = EXCLUDED.members,
+                favorites = EXCLUDED.favorites
+            """,
+            snapshots,
+        )
+
+
 def load_data(run_date):
     with connect() as conn:
         insert_genres(conn, read_processed("genres", run_date))
@@ -154,3 +178,5 @@ def load_data(run_date):
         insert_anime_genres(conn, read_processed("anime_genres", run_date))
         insert_anime_themes(conn, read_processed("anime_themes", run_date))
         insert_anime_studios(conn, read_processed("anime_studios", run_date))
+
+        insert_snapshots(conn, read_processed("anime_snapshots", run_date))
