@@ -6,7 +6,7 @@ from src.config import settings
 
 @pytest.mark.integration
 def test_connection():
-    with psycopg.connect(settings.DATABASE_URL) as conn:
+    with psycopg.connect(settings.database_url) as conn:
         result = conn.execute("SELECT 1").fetchone()
 
     assert result == (1,)

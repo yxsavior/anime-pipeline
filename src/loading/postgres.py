@@ -5,7 +5,7 @@ from src.loading.prepare import prepare_processed_data
 
 
 def connect():
-    return psycopg.connect(settings.DATABASE_URL)
+    return psycopg.connect(settings.database_url)
 
 
 def insert_genres(conn, genres):
@@ -124,8 +124,8 @@ def insert_anime_studios(conn, anime_studios):
         )
 
 
-def load_data(date):
-    data = prepare_processed_data(date)
+def load_data(run_date):
+    data = prepare_processed_data(run_date)
 
     with connect() as conn:
         insert_genres(conn, data["genres"])

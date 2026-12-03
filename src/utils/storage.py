@@ -3,7 +3,6 @@ from pathlib import Path
 
 
 def save_json_file(data, directory, filename):
-    # salva um dicionário python como json no diretório especificado
     output_dir = Path(directory)
     output_dir.mkdir(parents=True, exist_ok=True)
 
