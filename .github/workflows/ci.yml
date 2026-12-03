@@ -12,6 +12,29 @@ jobs:
   quality:
     runs-on: ubuntu-latest
 
+    # banco descartável, usado só durante o job
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: anime_db
+      POSTGRES_USER: anime
+      POSTGRES_PASSWORD: anime
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: anime_db
+          POSTGRES_USER: anime
+          POSTGRES_PASSWORD: anime
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U anime -d anime_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@v7
 
@@ -28,5 +51,10 @@ jobs:
       - name: Check formatting
         run: ruff format --check .
 
+      - name: Create tables
+        env:
+          PGPASSWORD: anime
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U anime -d anime_db -f sql/schema.sql
+
       - name: Run tests
-        run: pytest -m "not integration"
+        run: pytest
