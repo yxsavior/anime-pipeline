@@ -133,13 +133,23 @@ def insert_anime_studios(conn, anime_studios):
         )
 
 
+def delete_anime_links(conn, animes):
+    ids = [anime["mal_id"] for anime in animes]
+
+    conn.execute("DELETE FROM anime_genre WHERE anime_mal_id = ANY(%s)", (ids,))
+    conn.execute("DELETE FROM anime_theme WHERE anime_mal_id = ANY(%s)", (ids,))
+    conn.execute("DELETE FROM anime_studio WHERE anime_mal_id = ANY(%s)", (ids,))
+
+
 def load_data(run_date):
     with connect() as conn:
         insert_genres(conn, read_processed("genres", run_date))
         insert_themes(conn, read_processed("themes", run_date))
         insert_studios(conn, read_processed("studios", run_date))
 
-        insert_animes(conn, read_processed("animes", run_date))
+        animes = read_processed("animes", run_date)
+        insert_animes(conn, animes)
+        delete_anime_links(conn, animes)
 
         insert_anime_genres(conn, read_processed("anime_genres", run_date))
         insert_anime_themes(conn, read_processed("anime_themes", run_date))
