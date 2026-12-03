@@ -18,6 +18,7 @@ def transform_data(run_date):
     anime_themes = []
     studios = []
     anime_studios = []
+    anime_snapshots = []
 
     anime_ids = set()
     genre_ids = set()
@@ -50,6 +51,19 @@ def transform_data(run_date):
                     "scored_by": anime["scored_by"],
                     "season": anime["season"],
                     "year": anime["year"],
+                }
+            )
+
+            anime_snapshots.append(
+                {
+                    "anime_mal_id": anime_id,
+                    "snapshot_date": run_date,
+                    "score": anime["score"],
+                    "scored_by": anime["scored_by"],
+                    "rank": anime["rank"],
+                    "popularity": anime["popularity"],
+                    "members": anime["members"],
+                    "favorites": anime["favorites"],
                 }
             )
 
@@ -94,6 +108,7 @@ def transform_data(run_date):
         "anime_themes": anime_themes,
         "studios": studios,
         "anime_studios": anime_studios,
+        "anime_snapshots": anime_snapshots,
     }
 
     return transformed_data

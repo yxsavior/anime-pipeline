@@ -81,3 +81,21 @@ CREATE TABLE IF NOT EXISTS anime_studio (
 
     PRIMARY KEY(anime_mal_id, studio_mal_id)
 );
+
+-- Daily history: one row per anime per collection date
+CREATE TABLE IF NOT EXISTS anime_snapshot (
+    anime_mal_id INTEGER NOT NULL
+        REFERENCES anime(mal_id)
+        ON DELETE CASCADE,
+    snapshot_date DATE NOT NULL,
+    score NUMERIC(4,2)
+        CHECK (score BETWEEN 0 AND 10),
+    scored_by INTEGER
+        CHECK (scored_by >= 0),
+    rank INTEGER,
+    popularity INTEGER,
+    members INTEGER,
+    favorites INTEGER,
+
+    PRIMARY KEY (anime_mal_id, snapshot_date)
+);

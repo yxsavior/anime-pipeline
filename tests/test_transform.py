@@ -19,6 +19,10 @@ def make_anime(mal_id, genres):
         "genres": genres,
         "themes": [],
         "studios": [],
+        "rank": 1,
+        "popularity": 2,
+        "members": 300,
+        "favorites": 40,
     }
 
 
@@ -51,3 +55,27 @@ def test_anime_repeated_across_pages_is_stored_once(tmp_path, monkeypatch):
 
     assert len(result["animes"]) == 1
     assert len(result["anime_genres"]) == 1
+
+
+def test_snapshot_is_dated_with_run_date(tmp_path, monkeypatch):
+    page = {"data": [make_anime(10, [])]}
+
+    folder = tmp_path / "2026-01-01"
+    folder.mkdir()
+    (folder / "page_1.json").write_text(json.dumps(page), encoding="utf-8")
+    monkeypatch.setattr(settings, "RAW_DATA_DIR", tmp_path)
+
+    result = transform_data("2026-01-01")
+
+    assert result["anime_snapshots"] == [
+        {
+            "anime_mal_id": 10,
+            "snapshot_date": "2026-01-01",
+            "score": 8.0,
+            "scored_by": 100,
+            "rank": 1,
+            "popularity": 2,
+            "members": 300,
+            "favorites": 40,
+        }
+    ]
