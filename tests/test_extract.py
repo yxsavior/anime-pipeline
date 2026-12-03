@@ -13,4 +13,4 @@ def test_api_error_is_not_swallowed(tmp_path, monkeypatch):
     monkeypatch.setattr(extract, "get_top_anime", fail)
 
     with pytest.raises(requests.ConnectionError):
-        extract.extract_api_data()
+        extract.extract_api_data("2026-01-01")

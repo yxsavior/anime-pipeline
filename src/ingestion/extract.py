@@ -1,6 +1,5 @@
 import logging
 import time
-from datetime import date
 from pathlib import Path
 
 from src.config import settings
@@ -8,12 +7,10 @@ from src.ingestion.api_client import get_top_anime
 from src.utils.storage import save_json_file
 
 
-def extract_api_data():
-
-    today = date.today().isoformat()
+def extract_api_data(run_date):
 
     # criar pasta para o dia atual dentro de RAW_DATA_DIR
-    output_dir = Path(settings.RAW_DATA_DIR) / today
+    output_dir = Path(settings.RAW_DATA_DIR) / run_date
 
     # criar a pasta se não existir
     output_dir.mkdir(parents=True, exist_ok=True)
