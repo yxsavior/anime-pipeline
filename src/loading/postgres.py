@@ -1,7 +1,16 @@
+import json
+from pathlib import Path
+
 import psycopg
 
 from src.config import settings
-from src.loading.prepare import prepare_processed_data
+
+
+def read_processed(name, run_date):
+    path = Path(settings.PROCESSED_DATA_DIR) / run_date / f"{name}.json"
+
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
 
 def connect():
@@ -13,7 +22,7 @@ def insert_genres(conn, genres):
         cur.executemany(
             """
             INSERT INTO genre (mal_id, name)
-            VALUES (%s, %s)
+            VALUES (%(mal_id)s, %(name)s)
             ON CONFLICT (mal_id) DO UPDATE SET name = EXCLUDED.name
             """,
             genres,
@@ -25,7 +34,7 @@ def insert_themes(conn, themes):
         cur.executemany(
             """
             INSERT INTO theme (mal_id, name)
-            VALUES (%s, %s)
+            VALUES (%(mal_id)s, %(name)s)
             ON CONFLICT (mal_id) DO UPDATE SET name = EXCLUDED.name
             """,
             themes,
@@ -37,7 +46,7 @@ def insert_studios(conn, studios):
         cur.executemany(
             """
             INSERT INTO studio (mal_id, name)
-            VALUES (%s, %s)
+            VALUES (%(mal_id)s, %(name)s)
             ON CONFLICT (mal_id) DO UPDATE SET name = EXCLUDED.name
             """,
             studios,
@@ -61,8 +70,8 @@ def insert_animes(conn, animes):
                 year
             )
             VALUES (
-                %s,%s,%s,%s,%s,
-                %s,%s,%s,%s,%s
+                %(mal_id)s, %(title)s, %(type)s, %(episodes)s, %(status)s,
+                %(rating)s, %(score)s, %(scored_by)s, %(season)s, %(year)s
             )
             ON CONFLICT (mal_id) DO UPDATE SET
                 title = EXCLUDED.title,
@@ -87,7 +96,7 @@ def insert_anime_genres(conn, anime_genres):
                 anime_mal_id,
                 genre_mal_id
             )
-            VALUES (%s, %s)
+            VALUES (%(anime_mal_id)s, %(genre_mal_id)s)
             ON CONFLICT DO NOTHING
             """,
             anime_genres,
@@ -102,7 +111,7 @@ def insert_anime_themes(conn, anime_themes):
                 anime_mal_id,
                 theme_mal_id
             )
-            VALUES (%s, %s)
+            VALUES (%(anime_mal_id)s, %(theme_mal_id)s)
             ON CONFLICT DO NOTHING
             """,
             anime_themes,
@@ -117,7 +126,7 @@ def insert_anime_studios(conn, anime_studios):
                 anime_mal_id,
                 studio_mal_id
             )
-            VALUES (%s, %s)
+            VALUES (%(anime_mal_id)s, %(studio_mal_id)s)
             ON CONFLICT DO NOTHING
             """,
             anime_studios,
@@ -125,15 +134,13 @@ def insert_anime_studios(conn, anime_studios):
 
 
 def load_data(run_date):
-    data = prepare_processed_data(run_date)
-
     with connect() as conn:
-        insert_genres(conn, data["genres"])
-        insert_themes(conn, data["themes"])
-        insert_studios(conn, data["studios"])
+        insert_genres(conn, read_processed("genres", run_date))
+        insert_themes(conn, read_processed("themes", run_date))
+        insert_studios(conn, read_processed("studios", run_date))
 
-        insert_animes(conn, data["animes"])
+        insert_animes(conn, read_processed("animes", run_date))
 
-        insert_anime_genres(conn, data["anime_genres"])
-        insert_anime_themes(conn, data["anime_themes"])
-        insert_anime_studios(conn, data["anime_studios"])
+        insert_anime_genres(conn, read_processed("anime_genres", run_date))
+        insert_anime_themes(conn, read_processed("anime_themes", run_date))
+        insert_anime_studios(conn, read_processed("anime_studios", run_date))

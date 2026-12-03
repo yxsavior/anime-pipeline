@@ -5,7 +5,18 @@ from src.loading.postgres import connect, insert_animes
 
 def make_row(score):
     # mal_id negativo: não colide com dados reais
-    return (-1, "Test", "TV", 12, "Finished Airing", None, score, 100, None, None)
+    return {
+        "mal_id": -1,
+        "title": "Test",
+        "type": "TV",
+        "episodes": 12,
+        "status": "Finished Airing",
+        "rating": None,
+        "score": score,
+        "scored_by": 100,
+        "season": None,
+        "year": None,
+    }
 
 
 @pytest.mark.integration
