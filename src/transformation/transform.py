@@ -9,6 +9,9 @@ def transform_data(date):
     # localizar os arquivos da Bronze
     json_folder_path = Path(settings.RAW_DATA_DIR) / date
 
+    if not any(json_folder_path.glob("*.json")):
+        raise FileNotFoundError(f"No raw files found in {json_folder_path}")
+
     # estruturas que representarão as tabelas do banco
     animes = []
     genres = []
