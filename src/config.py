@@ -17,7 +17,8 @@ class Settings:
     # API
     BASE_URL = "https://api.tenrai.org/v1"
     REQUEST_TIMEOUT = 30
-    REQUEST_DELAY = 3
+    # limite público da API: 4 requisições/s e 120/min
+    REQUEST_DELAY = 1
     MAX_PAGES = 40
 
     # Directories
