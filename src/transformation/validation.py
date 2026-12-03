@@ -1,200 +1,89 @@
+import logging
 from datetime import date
-from pathlib import Path
 
-from src.config import settings
-from src.utils.storage import save_json_file
+REQUIRED_FIELDS = {
+    "animes": "title",
+    "genres": "name",
+    "themes": "name",
+    "studios": "name",
+}
 
-"""Bloco de validações seguindo a lógica de validação de dados do validation.ipynb.
-Cada função é responsável por validar um aspecto específico dos dados transformados."""
-
-
-# validação de campos obrigatórios de animes, gêneros, temas e estúdios
-def validate_required_fields(
-    table_name, transformed_data, validation_results, required_field
-):
-    for record in transformed_data.get(table_name, []):
-        if record.get("mal_id") is None or record.get(required_field) is None:
-            validation_results["required_fields"][table_name]["invalids"].append(record)
+# tabela de vínculo: (coluna, tabela referenciada)
+RELATIONSHIPS = {
+    "anime_genres": ("genre_mal_id", "genres"),
+    "anime_themes": ("theme_mal_id", "themes"),
+    "anime_studios": ("studio_mal_id", "studios"),
+}
 
 
-# validação de duplicados: mal_id não pode se repetir em animes
-def validate_duplicates(transformed_data, validation_results):
-    anime_ids = set()
-    for anime in transformed_data.get("animes", []):
-        if anime["mal_id"] not in anime_ids:
-            anime_ids.add(anime["mal_id"])
-        else:
-            validation_results["duplicates"]["animes"]["invalids"].append(anime)
+def find_missing_fields(records, field):
+    return [r for r in records if r.get("mal_id") is None or r.get(field) is None]
 
 
-# popular IDs únicos no set (necessária para validação de relacionamentos)
-def populate_unique_ids(key, transformed_data):
-    id_set = set()
-    for record in transformed_data.get(key, []):
-        if "mal_id" in record:
-            id_set.add(record["mal_id"])
-    return id_set
+def find_duplicates(records):
+    seen = set()
+    duplicates = []
+    for record in records:
+        if record["mal_id"] in seen:
+            duplicates.append(record)
+        seen.add(record["mal_id"])
+    return duplicates
 
 
-# validação de atributos de anime (score, episodes, year e scored_by)
-def validate_attribute(
-    attribute_name, transformed_data, validation_rule, validation_results
-):
-    for anime in transformed_data.get("animes", []):
-        if anime.get(attribute_name) is not None and not validation_rule(
-            anime[attribute_name]
-        ):
-            validation_results["attributes"][attribute_name]["invalids"].append(anime)
+def find_broken_links(links, column, anime_ids, related_ids):
+    return [
+        link
+        for link in links
+        if link.get("anime_mal_id") not in anime_ids
+        or link.get(column) not in related_ids
+    ]
 
 
-# validação de relacionamentos (integridade referencial)
-def validate_relationships(
-    table, key, transformed_data, validation_results, anime_ids, related_ids
-):
-    for relationship in transformed_data.get(table, []):
-        if (
-            relationship.get("anime_mal_id") not in anime_ids
-            or relationship.get(key) not in related_ids
-        ):
-            validation_results["relationships"][table]["invalids"].append(relationship)
+def find_invalid_values(animes, field, is_valid):
+    return [a for a in animes if a.get(field) is not None and not is_valid(a[field])]
 
 
-# Função principal: orquestra todas as validações acima.
-def validate(transformed_data):
-    validation_results = {
-        "required_fields": {
-            "animes": {
-                "total": len(transformed_data.get("animes", [])),
-                "invalids": [],
-            },
-            "genres": {
-                "total": len(transformed_data.get("genres", [])),
-                "invalids": [],
-            },
-            "themes": {
-                "total": len(transformed_data.get("themes", [])),
-                "invalids": [],
-            },
-            "studios": {
-                "total": len(transformed_data.get("studios", [])),
-                "invalids": [],
-            },
-        },
-        "duplicates": {
-            "animes": {"total": len(transformed_data.get("animes", [])), "invalids": []}
-        },
-        "relationships": {
-            "anime_genres": {
-                "total": len(transformed_data.get("anime_genres", [])),
-                "invalids": [],
-            },
-            "anime_themes": {
-                "total": len(transformed_data.get("anime_themes", [])),
-                "invalids": [],
-            },
-            "anime_studios": {
-                "total": len(transformed_data.get("anime_studios", [])),
-                "invalids": [],
-            },
-        },
-        "attributes": {
-            "score": {"total": len(transformed_data.get("animes", [])), "invalids": []},
-            "episodes": {
-                "total": len(transformed_data.get("animes", [])),
-                "invalids": [],
-            },
-            "year": {"total": len(transformed_data.get("animes", [])), "invalids": []},
-            "scored_by": {
-                "total": len(transformed_data.get("animes", [])),
-                "invalids": [],
-            },
-        },
-    }
+def get_ids(records):
+    return {r["mal_id"] for r in records if "mal_id" in r}
 
-    # validações de campos obrigatórios
-    validate_required_fields("animes", transformed_data, validation_results, "title")
-    validate_required_fields("genres", transformed_data, validation_results, "name")
-    validate_required_fields("themes", transformed_data, validation_results, "name")
-    validate_required_fields("studios", transformed_data, validation_results, "name")
 
-    # validação de duplicados em animes
-    validate_duplicates(transformed_data, validation_results)
+def validate(data):
+    animes = data.get("animes", [])
+    results = {}
 
-    # coleta dos IDs únicos pra usar nas validações de relacionamentos
-    anime_ids = populate_unique_ids("animes", transformed_data)
-    genre_ids = populate_unique_ids("genres", transformed_data)
-    theme_ids = populate_unique_ids("themes", transformed_data)
-    studio_ids = populate_unique_ids("studios", transformed_data)
+    for table, field in REQUIRED_FIELDS.items():
+        records = data.get(table, [])
+        results[f"required_fields.{table}"] = find_missing_fields(records, field)
 
-    # validações de relacionamentos
-    validate_relationships(
-        "anime_genres",
-        "genre_mal_id",
-        transformed_data,
-        validation_results,
-        anime_ids,
-        genre_ids,
-    )
-    validate_relationships(
-        "anime_themes",
-        "theme_mal_id",
-        transformed_data,
-        validation_results,
-        anime_ids,
-        theme_ids,
-    )
-    validate_relationships(
-        "anime_studios",
-        "studio_mal_id",
-        transformed_data,
-        validation_results,
-        anime_ids,
-        studio_ids,
-    )
+    results["duplicates.animes"] = find_duplicates(animes)
+
+    anime_ids = get_ids(animes)
+    for table, (column, target) in RELATIONSHIPS.items():
+        results[f"relationships.{table}"] = find_broken_links(
+            data.get(table, []), column, anime_ids, get_ids(data.get(target, []))
+        )
 
     # permite animes anunciados para o ano que vem
     max_year = date.today().year + 1
+    rules = {
+        "score": lambda x: 0 <= x <= 10,
+        "episodes": lambda x: x >= 0,
+        "year": lambda x: 1960 <= x <= max_year,
+        "scored_by": lambda x: x >= 0,
+    }
+    for field, is_valid in rules.items():
+        results[f"attributes.{field}"] = find_invalid_values(animes, field, is_valid)
 
-    # validações de atributos usando as expressões lambdas em vez de funções separadas
-    validate_attribute(
-        "score", transformed_data, lambda x: 0 <= x <= 10, validation_results
-    )
-    validate_attribute(
-        "episodes", transformed_data, lambda x: x >= 0, validation_results
-    )
-    validate_attribute(
-        "year", transformed_data, lambda x: 1960 <= x <= max_year, validation_results
-    )
-    validate_attribute(
-        "scored_by", transformed_data, lambda x: x >= 0, validation_results
-    )
-
-    return validation_results
+    return results
 
 
-# Resumo: total de registros e de inválidos por chave.
-def print_validation_report(transformed_data):
-    validation_results = validate(transformed_data)
-    for key, data in validation_results.items():
-        print(f"\nKey: {key}")
-        print(f"{'Table':<15} | {'Total':<5} | {'Invalids'}")
+def check_data(data):
+    errors = []
 
-        for table_name, table_data in data.items():
-            total = table_data.get("total", 0)
-            invalids = len(table_data.get("invalids", []))
-            print(f"{table_name.upper():<15} | {total:<5} | {invalids}")
+    for check, invalids in validate(data).items():
+        logging.info("%s: %d invalid", check, len(invalids))
+        if invalids:
+            errors.append(f"{check}: {len(invalids)} (e.g. {invalids[0]})")
 
-    if len(validation_results["duplicates"]["animes"]["invalids"]) > 0:
-        print("\nDuplicates found:")
-        for anime in validation_results["duplicates"]["animes"]["invalids"]:
-            print(f"mal_id: {anime['mal_id']} | Title: {anime['title']}")
-
-
-# Salva em data/processed os dados prontos para o PostgreSQL.
-def save_validated_data(transformed_data, date):
-    output_dir = Path(settings.PROCESSED_DATA_DIR) / date
-
-    for table_name, records in transformed_data.items():
-        save_json_file(
-            data=records, directory=output_dir, filename=f"{table_name}.json"
-        )
+    if errors:
+        raise ValueError("Data validation failed. " + "; ".join(errors))

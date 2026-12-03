@@ -23,7 +23,7 @@ def test_skip_extract_does_not_call_api(monkeypatch):
     monkeypatch.setattr("sys.argv", argv)
     monkeypatch.setattr(pipeline.settings, "validate", lambda: None)
     monkeypatch.setattr(pipeline, "extract_api_data", forbidden)
-    for name in ("print_validation_report", "save_validated_data", "load_data"):
+    for name in ("check_data", "save_processed_data", "load_data"):
         monkeypatch.setattr(pipeline, name, lambda *args: None)
     monkeypatch.setattr(pipeline, "transform_data", lambda run_date: {})
 

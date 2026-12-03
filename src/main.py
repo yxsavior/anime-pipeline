@@ -6,7 +6,8 @@ from src.config import settings
 from src.ingestion.extract import extract_api_data
 from src.loading.postgres import load_data
 from src.transformation.transform import transform_data
-from src.transformation.validation import print_validation_report, save_validated_data
+from src.transformation.validation import check_data
+from src.utils.storage import save_processed_data
 
 
 def parse_args(argv=None):
@@ -40,11 +41,11 @@ def main():
     logging.info(f"Step 2/5: Transforming raw data for date: {run_date}")
     transformed_data = transform_data(run_date)
 
-    logging.info("Step 3/5: Showing validation summary...")
-    print_validation_report(transformed_data)
+    logging.info("Step 3/5: Validating data...")
+    check_data(transformed_data)
 
     logging.info(f"Step 4/5: Saving validated data for date: {run_date}")
-    save_validated_data(transformed_data, run_date)
+    save_processed_data(transformed_data, run_date)
 
     logging.info(f"Step 5/5: Loading data into PostgreSQL for date: {run_date}")
     load_data(run_date)
