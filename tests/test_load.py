@@ -1,5 +1,8 @@
+from contextlib import nullcontext
+
 import pytest
 
+from src.loading import postgres
 from src.loading.postgres import connect, insert_animes
 
 
@@ -30,5 +33,34 @@ def test_existing_anime_is_updated():
             score = conn.execute(query).fetchone()[0]
 
             assert score == 9
+        finally:
+            conn.rollback()
+
+
+@pytest.mark.integration
+def test_removed_genre_link_is_deleted(monkeypatch):
+    data = {
+        "genres": [{"mal_id": -1, "name": "A"}, {"mal_id": -2, "name": "B"}],
+        "themes": [],
+        "studios": [],
+        "animes": [make_row(7.0)],
+        "anime_genres": [
+            {"anime_mal_id": -1, "genre_mal_id": -1},
+            {"anime_mal_id": -1, "genre_mal_id": -2},
+        ],
+        "anime_themes": [],
+        "anime_studios": [],
+    }
+    monkeypatch.setattr(postgres, "read_processed", lambda name, run_date: data[name])
+
+    with connect() as conn:
+        monkeypatch.setattr(postgres, "connect", lambda: nullcontext(conn))
+        try:
+            postgres.load_data("2026-01-01")
+            data["anime_genres"] = data["anime_genres"][:1]
+            postgres.load_data("2026-01-01")
+
+            query = "SELECT genre_mal_id FROM anime_genre WHERE anime_mal_id = -1"
+            assert conn.execute(query).fetchall() == [(-1,)]
         finally:
             conn.rollback()
