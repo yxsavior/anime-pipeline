@@ -22,6 +22,7 @@ def transform_data(date):
     anime_studios = []
 
     # controlar IDs já processados para evitar duplicatas
+    anime_ids = set()
     genre_ids = set()
     theme_ids = set()
     studio_ids = set()
@@ -37,6 +38,11 @@ def transform_data(date):
         # percorrer animes
         for anime in animes_data:
             anime_id = anime["mal_id"]
+
+            # o ranking pode mudar entre páginas e repetir um anime
+            if anime_id in anime_ids:
+                continue
+            anime_ids.add(anime_id)
 
             # lista de animes -> tabela anime
             animes.append(

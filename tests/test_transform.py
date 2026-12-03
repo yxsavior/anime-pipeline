@@ -35,3 +35,19 @@ def test_shared_genre_is_stored_once(tmp_path, monkeypatch):
 
     assert result["genres"] == [action]
     assert len(result["anime_genres"]) == 2
+
+
+def test_anime_repeated_across_pages_is_stored_once(tmp_path, monkeypatch):
+    action = {"mal_id": 1, "name": "Action"}
+    page = {"data": [make_anime(10, [action])]}
+
+    folder = tmp_path / "2026-01-01"
+    folder.mkdir()
+    for name in ("page_1.json", "page_2.json"):
+        (folder / name).write_text(json.dumps(page), encoding="utf-8")
+    monkeypatch.setattr(settings, "RAW_DATA_DIR", tmp_path)
+
+    result = transform_data("2026-01-01")
+
+    assert len(result["animes"]) == 1
+    assert len(result["anime_genres"]) == 1
