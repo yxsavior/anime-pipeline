@@ -1,6 +1,7 @@
 import logging
 from datetime import date
 
+from src.config import settings
 from src.ingestion.extract import extract_api_data
 from src.loading.postgres import load_data
 from src.transformation.transform import transform_data
@@ -12,6 +13,8 @@ def main():
         level=logging.INFO,
         format="%(asctime)s - %(levelname)s - %(message)s",
     )
+
+    settings.validate()
 
     TARGET_DATE = date.today().isoformat()  # formato: '2026-07-20'
 
