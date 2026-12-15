@@ -42,6 +42,14 @@ docker compose up -d
 python -m src.main
 ```
 
+Para rodar o pipeline dentro do Docker, em vez de `python -m src.main`:
+
+```bash
+docker compose run --rm --build pipeline
+```
+
+O serviço usa o banco da rede do Compose e grava os arquivos em `data/` por meio de um volume.
+
 Para reprocessar uma coleta já salva, sem chamar a API:
 
 ```bash
@@ -70,6 +78,7 @@ python -m ruff format --check .
 ```text
 anime-pipeline/
 ├── sql/schema.sql        # tabelas
+├── Dockerfile            # imagem do pipeline
 ├── src/
 │   ├── main.py           # orquestra as etapas
 │   ├── config.py         # configuração e variáveis de ambiente

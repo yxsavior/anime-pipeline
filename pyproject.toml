@@ -20,6 +20,9 @@ dev = [
     "pytest",
 ]
 
+[tool.setuptools.packages.find]
+include = ["src*"]
+
 [tool.ruff]
 line-length = 88
 target-version = "py312"
