@@ -5,19 +5,19 @@ description = "Anime Pipeline using the Tenrai API"
 requires-python = ">=3.12"
 
 dependencies = [
-    "requests",
-    "python-dotenv",
-    "psycopg[binary]",
-    "urllib3",
+    "requests>=2.34,<3",
+    "python-dotenv>=1.2,<2",
+    "psycopg[binary]>=3.3,<4",
+    "urllib3>=2.7,<3",
 ]
 
 [project.optional-dependencies]
 notebook = [
-    "jupyter",
+    "jupyter>=1.1,<2",
 ]
 dev = [
-    "ruff",
-    "pytest",
+    "ruff>=0.17,<0.18",
+    "pytest>=9,<10",
 ]
 
 [tool.setuptools.packages.find]

@@ -1,11 +1,21 @@
+# Source Analysis
+
+[Versão em português](source_analysis.pt-BR.md)
+
 ## Data Source
 
-**API:** Jikan REST API
+**API:** Tenrai API, which serves MyAnimeList data
 
 **Base URL:**
-https://api.jikan.moe/v4/
+https://api.tenrai.org/v1
 
-## Why Jikan API?
+## Source Change: Jikan to Tenrai
+
+The project started with the Jikan API (`https://api.jikan.moe/v4`). After several days of failed extractions, an issue on GitHub indicated that Jikan had been abandoned and recommended Tenrai.
+
+The exploration in [`notebooks/api_exploration.ipynb`](../notebooks/api_exploration.ipynb) was redone with Tenrai on 2026-12-23.
+
+## Why This Source?
 
 - Public and free API.
 - No authentication required.
@@ -38,13 +48,25 @@ Each response contains two main sections:
 
 ## Pagination
 
-The pipeline continues requesting pages while:
+Each page has 25 anime. The pipeline continues requesting pages while:
 
-`has_next_page == true`
+`pagination.has_next_page == true`
+
+It stops at 40 pages (`MAX_PAGES`), about 1000 anime. The full ranking is much larger: 1240 pages and 30990 entries on 2026-12-23.
+
+The files are written only after all pages have been downloaded. When reading them, the pipeline rejects a collection with missing pages.
+
+The ranking can change while the pages are being requested. An anime repeated across pages is stored once, but one that moves to a page already read can be missed.
 
 ## Rate Limiting
 
-The pipeline applies a delay between requests to stay below the API rate limit and reduce the likelihood of receiving HTTP 429 (Too Many Requests).
+The public limit is 4 requests per second and 120 per minute. The pipeline waits 1 second between pages, which keeps it below both.
+
+Connection failures and temporary errors (HTTP 429, 500, 502, 503 and 504) are retried up to 3 times, with increasing waits. Other errors stop the pipeline.
+
+## Historical Data
+
+The API only returns current data. A day without a collection cannot be recovered later, so the pipeline refuses to extract for any date other than today.
 
 ## Entities
 
@@ -70,6 +92,15 @@ The pipeline applies a delay between requests to stay below the API rate limit a
 - year
 - rating
 
+### Daily Snapshot
+
+- score
+- scored_by
+- rank
+- popularity
+- members
+- favorites
+
 ### Genre
 
 - mal_id
@@ -87,13 +118,15 @@ The pipeline applies a delay between requests to stay below the API rate limit a
 
 ## Out of Scope
 
-The following fields are not used in this version:
+The following fields are kept in the raw JSON but not loaded into the database (main examples):
 
 - images
 - trailer
 - synopsis
 - background
 - broadcast
+- source
+- producers
 - licensors
 - demographics
 - explicit_genres
@@ -101,14 +134,12 @@ The following fields are not used in this version:
 Reasons:
 
 - They are not part of the proposed relational model.
-- They do not add value to the analytical SQL queries.
+- They are not needed for the planned analytical queries.
 - They increase implementation complexity without contributing to the learning objectives.
 
 ## Observations
 
-`mal_id` values are not sequential.
-
-During the source analysis, multiple non-existent resources returning HTTP 404 were identified.
+`mal_id` values are not sequential: many IDs do not exist and return HTTP 404. On Tenrai, for example, `/anime/1` exists and `/anime/10` does not.
 
 For this reason, the pipeline retrieves data from the `/top/anime` endpoint using pagination instead of iterating over individual anime IDs.
 
@@ -118,7 +149,7 @@ For this reason, the pipeline retrieves data from the `/top/anime` endpoint usin
 - Retrieve data using pagination.
 - Preserve the original JSON responses in the Bronze layer.
 - Use `mal_id` as the natural key.
-- Model only Anime, Genre, Studio, Theme, and their relationships.
+- Model Anime, Genre, Studio, Theme, their relationships, and a daily snapshot of the metrics.
 - Keep characters, reviews, recommendations, and other entities outside the MVP scope.
 - Store the relational model in PostgreSQL (Silver layer).
-- Perform analytical queries directly in SQL (Gold layer).
+- Perform analytical queries directly in SQL (Gold layer, planned).
