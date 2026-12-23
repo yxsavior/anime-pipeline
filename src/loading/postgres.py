@@ -1,4 +1,5 @@
 import json
+import logging
 from pathlib import Path
 
 import psycopg
@@ -165,6 +166,21 @@ def insert_snapshots(conn, snapshots):
         )
 
 
+def find_newer_ids(conn, animes, run_date):
+    ids = [anime["mal_id"] for anime in animes]
+
+    rows = conn.execute(
+        """
+        SELECT DISTINCT anime_mal_id
+        FROM anime_snapshot
+        WHERE anime_mal_id = ANY(%s) AND snapshot_date > %s
+        """,
+        (ids, run_date),
+    ).fetchall()
+
+    return {row[0] for row in rows}
+
+
 def load_data(run_date):
     with connect() as conn:
         insert_genres(conn, read_processed("genres", run_date))
@@ -172,11 +188,25 @@ def load_data(run_date):
         insert_studios(conn, read_processed("studios", run_date))
 
         animes = read_processed("animes", run_date)
+
+        # reprocessar uma data antiga não pode sobrescrever dados mais novos
+        newer_ids = find_newer_ids(conn, animes, run_date)
+        if newer_ids:
+            logging.info(
+                "%d animes have newer data; only their snapshots will be loaded",
+                len(newer_ids),
+            )
+
+        animes = [a for a in animes if a["mal_id"] not in newer_ids]
         insert_animes(conn, animes)
         delete_anime_links(conn, animes)
 
-        insert_anime_genres(conn, read_processed("anime_genres", run_date))
-        insert_anime_themes(conn, read_processed("anime_themes", run_date))
-        insert_anime_studios(conn, read_processed("anime_studios", run_date))
+        def read_links(name):
+            links = read_processed(name, run_date)
+            return [link for link in links if link["anime_mal_id"] not in newer_ids]
+
+        insert_anime_genres(conn, read_links("anime_genres"))
+        insert_anime_themes(conn, read_links("anime_themes"))
+        insert_anime_studios(conn, read_links("anime_studios"))
 
         insert_snapshots(conn, read_processed("anime_snapshots", run_date))

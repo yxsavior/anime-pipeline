@@ -33,3 +33,12 @@ jobs:
 
       - name: Run pipeline
         run: python -m src.main
+
+      # a máquina é descartada no fim; o bruto permite reprocessar o dia
+      - name: Save raw data
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: raw-${{ github.run_id }}-${{ github.run_attempt }}
+          path: data/raw/
+          retention-days: 90

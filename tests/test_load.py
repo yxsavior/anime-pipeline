@@ -96,3 +96,57 @@ def test_snapshot_keeps_one_row_per_date():
             assert conn.execute(query).fetchall() == [(8,), (9,)]
         finally:
             conn.rollback()
+
+
+@pytest.mark.integration
+def test_old_date_does_not_overwrite_newer_data(monkeypatch):
+    def make_data(snapshot_date, score, genre_id):
+        return {
+            "genres": [{"mal_id": -1, "name": "A"}, {"mal_id": -2, "name": "B"}],
+            "themes": [],
+            "studios": [],
+            "animes": [make_row(score)],
+            "anime_genres": [{"anime_mal_id": -1, "genre_mal_id": genre_id}],
+            "anime_themes": [],
+            "anime_studios": [],
+            "anime_snapshots": [make_snapshot(snapshot_date, score)],
+        }
+
+    days = {
+        "2026-01-01": make_data("2026-01-01", 7.0, -1),
+        "2026-01-02": make_data("2026-01-02", 9.0, -2),
+    }
+    # só existe no dia antigo: deve ser carregado normalmente
+    old = days["2026-01-01"]
+    old["animes"].append({**make_row(5.0), "mal_id": -2})
+    old["anime_genres"].append({"anime_mal_id": -2, "genre_mal_id": -1})
+    old["anime_snapshots"].append(
+        {**make_snapshot("2026-01-01", 5.0), "anime_mal_id": -2}
+    )
+
+    monkeypatch.setattr(
+        postgres, "read_processed", lambda name, run_date: days[run_date][name]
+    )
+
+    with connect() as conn:
+        monkeypatch.setattr(postgres, "connect", lambda: nullcontext(conn))
+        try:
+            postgres.load_data("2026-01-02")
+            postgres.load_data("2026-01-01")
+
+            query = "SELECT mal_id, score FROM anime WHERE mal_id < 0 ORDER BY mal_id"
+            assert conn.execute(query).fetchall() == [(-2, 5), (-1, 9)]
+
+            query = (
+                "SELECT anime_mal_id, genre_mal_id FROM anime_genre "
+                "WHERE anime_mal_id < 0 ORDER BY anime_mal_id"
+            )
+            assert conn.execute(query).fetchall() == [(-2, -1), (-1, -2)]
+
+            query = (
+                "SELECT score FROM anime_snapshot "
+                "WHERE anime_mal_id = -1 ORDER BY snapshot_date"
+            )
+            assert conn.execute(query).fetchall() == [(7,), (9,)]
+        finally:
+            conn.rollback()
