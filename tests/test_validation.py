@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 
+from src.config import settings
 from src.transformation.validation import check_data, validate
 
 
@@ -45,3 +46,15 @@ def test_year_limit_follows_current_date():
 def test_invalid_data_stops_pipeline():
     with pytest.raises(ValueError, match="attributes.score: 1"):
         check_data({"animes": [anime(score=11)]})
+
+
+@pytest.mark.parametrize(("total", "is_valid"), [(0, False), (1, False), (2, True)])
+def test_minimum_volume(monkeypatch, total, is_valid):
+    monkeypatch.setattr(settings, "MIN_ANIMES", 2)
+    data = {"animes": [anime(number) for number in range(total)]}
+
+    if is_valid:
+        check_data(data)
+    else:
+        with pytest.raises(ValueError, match=f"volume.animes: {total}"):
+            check_data(data)

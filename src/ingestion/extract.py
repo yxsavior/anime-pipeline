@@ -11,8 +11,7 @@ def extract_api_data(run_date):
 
     output_dir = Path(settings.RAW_DATA_DIR) / run_date
 
-    output_dir.mkdir(parents=True, exist_ok=True)
-
+    pages = []
     page = 1
 
     logging.info("Starting top anime extraction")
@@ -22,11 +21,9 @@ def extract_api_data(run_date):
 
         data = get_top_anime(page)
 
-        save_json_file(
-            data=data, directory=output_dir, filename=f"top_anime_page_{page}.json"
-        )
+        pages.append(data)
 
-        logging.info("Saved page %s with %d records", page, len(data["data"]))
+        logging.info("Fetched page %s with %d records", page, len(data["data"]))
 
         if not data["pagination"]["has_next_page"]:
             break
@@ -43,4 +40,13 @@ def extract_api_data(run_date):
 
         page += 1
 
-    logging.info("Extraction completed")
+    # só grava no fim: uma falha na API não mistura duas coletas do mesmo dia
+    for old_file in output_dir.glob("top_anime_page_*.json"):
+        old_file.unlink()
+
+    for number, data in enumerate(pages, start=1):
+        save_json_file(
+            data=data, directory=output_dir, filename=f"top_anime_page_{number}.json"
+        )
+
+    logging.info("Extraction completed: %d pages saved", len(pages))

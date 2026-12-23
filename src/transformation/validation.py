@@ -1,6 +1,8 @@
 import logging
 from datetime import date
 
+from src.config import settings
+
 REQUIRED_FIELDS = {
     "animes": "title",
     "genres": "name",
@@ -79,6 +81,10 @@ def validate(data):
 
 def check_data(data):
     errors = []
+
+    total = len(data.get("animes", []))
+    if total < settings.MIN_ANIMES:
+        errors.append(f"volume.animes: {total} (minimum {settings.MIN_ANIMES})")
 
     for check, invalids in validate(data).items():
         logging.info("%s: %d invalid", check, len(invalids))

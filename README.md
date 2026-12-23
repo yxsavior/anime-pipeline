@@ -23,7 +23,7 @@ flowchart LR
 - Extrai até 40 páginas do ranking (cerca de 1000 animes), com retry em erros temporários
 - Preserva o JSON bruto por data de coleta
 - Remove animes repetidos entre páginas
-- Interrompe a execução se houver dados inválidos
+- Interrompe a execução se a coleta estiver incompleta, tiver menos de 900 animes ou contiver dados inválidos
 - Atualiza os registros existentes (upsert) e substitui os vínculos de cada anime
 - Guarda um snapshot diário de nota, votos, posição, popularidade, membros e favoritos
 
