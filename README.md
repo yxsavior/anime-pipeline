@@ -125,6 +125,7 @@ anime-pipeline/
 - Os 1000 animes seguem a ordem da API (nota e, no empate, `mal_id`), então alguns com a nota de corte podem ficar de fora
 - Em dias com duas coletas, o snapshot mantém todos os animes vistos no dia e pode ter mais de 1000 linhas
 - Se o agendamento do GitHub atrasar para depois da meia-noite, a coleta recebe a data do dia seguinte
+- O GitHub desativa o agendamento após 60 dias sem atividade no repositório; para retomar a coleta, é preciso reativar o workflow na aba Actions
 - Reprocessar uma data antiga pode restaurar nomes antigos de gêneros, temas e estúdios
 - Mudanças em tabelas já existentes são manuais, sem ferramenta de migração
 
