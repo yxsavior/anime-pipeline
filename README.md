@@ -56,7 +56,9 @@ Para reprocessar uma coleta já salva, sem chamar a API:
 python -m src.main --date AAAA-MM-DD --skip-extract
 ```
 
-A API só fornece dados atuais, e reprocessar uma data antiga sobrescreve os valores atuais do banco.
+Reprocessar uma data antiga grava os snapshots daquele dia sem sobrescrever os animes e vínculos que já têm dados mais recentes no banco.
+
+A coleta diária do GitHub Actions guarda o JSON bruto por 90 dias, como artifact da execução. Para reprocessar um desses dias, baixe o artifact e extraia o conteúdo em `data/raw/`.
 
 Se o volume do banco for anterior a uma mudança no schema, aplique-o novamente (cria apenas as tabelas que faltam):
 
