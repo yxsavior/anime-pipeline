@@ -1,88 +1,86 @@
-# Data Dictionary
+# Dicionário de dados
 
-[Versão em português](data_dictionary.pt-BR.md)
+Este documento descreve o modelo relacional da camada Silver, definido em [`sql/schema.sql`](../sql/schema.sql). A camada Bronze preserva o JSON bruto recebido da Tenrai API. A camada Gold (consultas analíticas em SQL) está planejada e ainda não foi implementada.
 
-This document describes the relational model of the Silver layer, defined in [`sql/schema.sql`](../sql/schema.sql). The Bronze layer preserves the raw JSON responses from the Tenrai API. The Gold layer (analytical SQL queries) is planned and not implemented yet.
-
-- `anime` holds the latest known version of each anime. An anime that leaves the collected ranking stays in the table with its last values.
-- `anime_snapshot` holds the daily history of the metrics.
+- `anime` guarda a versão mais recente de cada anime. Um anime que sai do ranking coletado continua na tabela, com os últimos valores conhecidos.
+- `anime_snapshot` guarda o histórico diário das métricas.
 
 ## anime
 
-One row per anime.
+Uma linha por anime.
 
-| Column      | Type    | Description                                                  |
-| ----------- | ------- | ------------------------------------------------------------ |
-| `mal_id`    | INTEGER | Unique MyAnimeList identifier. Natural key of the table      |
-| `title`     | TEXT    | Primary title of the anime. Required                         |
-| `episodes`  | INTEGER | Total number of episodes. Can be null for airing anime       |
-| `score`     | NUMERIC(4,2) | Average user rating, from 0 to 10                       |
-| `scored_by` | INTEGER | Number of users who rated the anime                          |
-| `year`      | INTEGER | Release year, 1960 or later                                  |
-| `season`    | TEXT    | Release season (`winter`, `spring`, `summer`, or `fall`)     |
-| `type`      | TEXT    | Anime format: `TV`, `Movie`, `OVA`, `ONA`, `Special`, `TV Special`, `Music`, `CM` or `PV`. Required; any other value is rejected by the database |
-| `status`    | TEXT    | Airing status (e.g., `Finished Airing`, `Currently Airing`). Required |
-| `rating`    | TEXT    | Age rating (e.g., `PG-13 - Teens 13 or older`)               |
+| Coluna      | Tipo         | Descrição |
+| ----------- | ------------ | --------- |
+| `mal_id`    | INTEGER      | Identificador único do MyAnimeList. Chave natural da tabela |
+| `title`     | TEXT         | Título principal do anime. Obrigatório |
+| `episodes`  | INTEGER      | Total de episódios. Pode ser nulo em animes em exibição |
+| `score`     | NUMERIC(4,2) | Nota média dos usuários, de 0 a 10 |
+| `scored_by` | INTEGER      | Número de usuários que deram nota |
+| `year`      | INTEGER      | Ano de lançamento, a partir de 1960 |
+| `season`    | TEXT         | Temporada de lançamento (`winter`, `spring`, `summer` ou `fall`) |
+| `type`      | TEXT         | Formato: `TV`, `Movie`, `OVA`, `ONA`, `Special`, `TV Special`, `Music`, `CM` ou `PV`. Obrigatório; o banco rejeita qualquer outro valor |
+| `status`    | TEXT         | Situação da exibição (ex.: `Finished Airing`, `Currently Airing`). Obrigatório |
+| `rating`    | TEXT         | Classificação indicativa (ex.: `PG-13 - Teens 13 or older`) |
 
 ## anime_snapshot
 
-One row per anime per collection date. The primary key is (`anime_mal_id`, `snapshot_date`): a second collection on the same day updates the existing row.
+Uma linha por anime por data de coleta. A chave primária é (`anime_mal_id`, `snapshot_date`): uma segunda coleta no mesmo dia atualiza a linha existente.
 
-| Column          | Type         | Description                                                   |
-| --------------- | ------------ | ------------------------------------------------------------- |
-| `anime_mal_id`  | INTEGER      | Foreign key referencing `anime.mal_id`                        |
-| `snapshot_date` | DATE         | Collection date                                               |
-| `score`         | NUMERIC(4,2) | Average user rating on that day                               |
-| `scored_by`     | INTEGER      | Number of users who had rated the anime                       |
-| `rank`          | INTEGER      | Position in the ranking by score. Can be null (see below)     |
-| `popularity`    | INTEGER      | Position in the popularity ranking (1 is the most popular)    |
-| `members`       | INTEGER      | Number of users who have the anime in their list              |
-| `favorites`     | INTEGER      | Number of users who marked the anime as a favorite            |
+| Coluna          | Tipo         | Descrição |
+| --------------- | ------------ | --------- |
+| `anime_mal_id`  | INTEGER      | Chave estrangeira para `anime.mal_id` |
+| `snapshot_date` | DATE         | Data da coleta |
+| `score`         | NUMERIC(4,2) | Nota média dos usuários naquele dia |
+| `scored_by`     | INTEGER      | Número de usuários que tinham dado nota |
+| `rank`          | INTEGER      | Posição no ranking por nota. Pode ser nulo (veja abaixo) |
+| `popularity`    | INTEGER      | Posição no ranking de popularidade (1 é o mais popular) |
+| `members`       | INTEGER      | Número de usuários que têm o anime na lista |
+| `favorites`     | INTEGER      | Número de usuários que marcaram o anime como favorito |
 
-`rank` is null for entries that the API returns without a position. In the collection of 2026-12-23 there were 14 of 1000: every `Music`, `PV` and `CM` entry, plus one `OVA`.
+`rank` é nulo quando a API devolve o anime sem posição. Na coleta de 23/12/2026 foram 14 de 1000: todos os `Music`, `PV` e `CM`, mais um `OVA`.
 
 ## genre
 
-| Column   | Type    | Description                                              |
-| -------- | ------- | -------------------------------------------------------- |
-| `mal_id` | INTEGER | Unique MyAnimeList identifier. Natural key of the table  |
-| `name`   | TEXT    | Genre name                                               |
+| Coluna   | Tipo    | Descrição |
+| -------- | ------- | --------- |
+| `mal_id` | INTEGER | Identificador único do MyAnimeList. Chave natural da tabela |
+| `name`   | TEXT    | Nome do gênero |
 
 ## theme
 
-| Column   | Type    | Description                                              |
-| -------- | ------- | -------------------------------------------------------- |
-| `mal_id` | INTEGER | Unique MyAnimeList identifier. Natural key of the table  |
-| `name`   | TEXT    | Theme name                                               |
+| Coluna   | Tipo    | Descrição |
+| -------- | ------- | --------- |
+| `mal_id` | INTEGER | Identificador único do MyAnimeList. Chave natural da tabela |
+| `name`   | TEXT    | Nome do tema |
 
 ## studio
 
-| Column   | Type    | Description                                              |
-| -------- | ------- | -------------------------------------------------------- |
-| `mal_id` | INTEGER | Unique MyAnimeList identifier. Natural key of the table. |
-| `name`   | TEXT    | Animation studio name                                    |
+| Coluna   | Tipo    | Descrição |
+| -------- | ------- | --------- |
+| `mal_id` | INTEGER | Identificador único do MyAnimeList. Chave natural da tabela |
+| `name`   | TEXT    | Nome do estúdio de animação |
 
-## Relationship tables
+## Tabelas de relacionamento
 
-An anime can have many genres, themes and studios, and each of them can belong to many anime. The primary key of each table is the pair of columns. The links of an anime are replaced on every load, so a genre removed at the source is also removed here.
+Um anime pode ter vários gêneros, temas e estúdios, e cada um deles pode pertencer a vários animes. A chave primária de cada tabela é o par de colunas. Os vínculos de um anime são substituídos a cada carga: um gênero removido na fonte também é removido aqui.
 
 ### anime_genre
 
-| Column         | Type    | Description                             |
-| -------------- | ------- | --------------------------------------- |
-| `anime_mal_id` | INTEGER | Foreign key referencing `anime.mal_id`  |
-| `genre_mal_id` | INTEGER | Foreign key referencing `genre.mal_id`  |
+| Coluna         | Tipo    | Descrição |
+| -------------- | ------- | --------- |
+| `anime_mal_id` | INTEGER | Chave estrangeira para `anime.mal_id` |
+| `genre_mal_id` | INTEGER | Chave estrangeira para `genre.mal_id` |
 
 ### anime_theme
 
-| Column         | Type    | Description                             |
-| -------------- | ------- | --------------------------------------- |
-| `anime_mal_id` | INTEGER | Foreign key referencing `anime.mal_id`  |
-| `theme_mal_id` | INTEGER | Foreign key referencing `theme.mal_id`  |
+| Coluna         | Tipo    | Descrição |
+| -------------- | ------- | --------- |
+| `anime_mal_id` | INTEGER | Chave estrangeira para `anime.mal_id` |
+| `theme_mal_id` | INTEGER | Chave estrangeira para `theme.mal_id` |
 
 ### anime_studio
 
-| Column          | Type    | Description                              |
-| --------------- | ------- | ---------------------------------------- |
-| `anime_mal_id`  | INTEGER | Foreign key referencing `anime.mal_id`   |
-| `studio_mal_id` | INTEGER | Foreign key referencing `studio.mal_id`  |
+| Coluna          | Tipo    | Descrição |
+| --------------- | ------- | --------- |
+| `anime_mal_id`  | INTEGER | Chave estrangeira para `anime.mal_id` |
+| `studio_mal_id` | INTEGER | Chave estrangeira para `studio.mal_id` |

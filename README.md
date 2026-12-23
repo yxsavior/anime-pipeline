@@ -107,14 +107,14 @@ anime-pipeline/
 │   ├── loading/          # carga no PostgreSQL
 │   └── utils/            # escrita de arquivos
 ├── tests/
-├── docs/                 # análise da fonte e dicionário de dados (português e inglês)
+├── docs/                 # análise da fonte e dicionário de dados
 └── notebooks/            # exploração inicial da API
 ```
 
 ## Documentação
 
-- [Análise da fonte](docs/source_analysis.pt-BR.md): por que a Tenrai, paginação, limites e campos usados
-- [Dicionário de dados](docs/data_dictionary.pt-BR.md): tabelas e colunas do banco
+- [Análise da fonte](docs/source_analysis.md): por que a Tenrai, paginação, limites e campos usados
+- [Dicionário de dados](docs/data_dictionary.md): tabelas e colunas do banco
 - [Exploração da API](notebooks/api_exploration.ipynb): notebook com as respostas reais
 
 ## Limitações conhecidas

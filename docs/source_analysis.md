@@ -1,83 +1,79 @@
-# Source Analysis
+# Análise da fonte
 
-[Versão em português](source_analysis.pt-BR.md)
+## Fonte dos dados
 
-## Data Source
+**API:** Tenrai API, que fornece dados do MyAnimeList
 
-**API:** Tenrai API, which serves MyAnimeList data
-
-**Base URL:**
+**URL base:**
 https://api.tenrai.org/v1
 
-## Source Change: Jikan to Tenrai
+## Troca de fonte: da Jikan para a Tenrai
 
-The project started with the Jikan API (`https://api.jikan.moe/v4`). After several days of failed extractions, an issue on GitHub indicated that Jikan had been abandoned and recommended Tenrai.
+O projeto começou com a Jikan API (`https://api.jikan.moe/v4`). Depois de vários dias de falhas na extração, uma issue no GitHub indicou que a Jikan tinha sido abandonada e recomendou a Tenrai.
 
-The exploration in [`notebooks/api_exploration.ipynb`](../notebooks/api_exploration.ipynb) was redone with Tenrai on 2026-12-23.
+## Por que esta fonte?
 
-## Why This Source?
-
-- Public and free API.
-- No authentication required.
-- Returns data in JSON format.
-- Supports pagination.
-- Provides multiple related entities.
-- Suitable for demonstrating data ingestion, transformation, relational modeling, and database loading.
+- API pública e gratuita.
+- Não exige autenticação.
+- Devolve os dados em JSON.
+- Tem paginação.
+- Fornece várias entidades relacionadas.
+- Permite demonstrar ingestão, transformação, modelagem relacional e carga em banco de dados.
 
 ## Endpoint
 
 **GET /top/anime**
 
-This endpoint returns a paginated list of the highest-ranked anime on MyAnimeList.
+Devolve, em páginas, a lista dos animes mais bem classificados do MyAnimeList.
 
-It was selected because it provides all entities required for the MVP in a single response:
+Foi escolhido porque traz em uma única resposta todas as entidades necessárias para o MVP:
 
-- Anime
-- Genres
-- Studios
-- Themes
+- Animes
+- Gêneros
+- Estúdios
+- Temas
 
-This avoids performing thousands of individual requests to `/anime/{id}`.
+Isso evita milhares de requisições individuais a `/anime/{id}`.
 
-## Response Structure
+## Estrutura da resposta
 
-Each response contains two main sections:
+Cada resposta tem duas partes principais:
 
-- **data**: list of anime returned for the current page.
-- **pagination**: metadata required to retrieve the remaining pages.
+- **data**: lista de animes da página atual.
+- **pagination**: informações necessárias para buscar as demais páginas.
 
-## Pagination
+## Paginação
 
-Each page has 25 anime. The pipeline continues requesting pages while:
+Cada página tem 25 animes. O pipeline continua pedindo páginas enquanto:
 
 `pagination.has_next_page == true`
 
-It stops at 40 pages (`MAX_PAGES`), about 1000 anime. The full ranking is much larger: 1240 pages and 30990 entries on 2026-12-23.
+Ele para em 40 páginas (`MAX_PAGES`), cerca de 1000 animes. O ranking completo é bem maior: 1240 páginas e 30990 itens em 23/12/2026.
 
-The files are written only after all pages have been downloaded. When reading them, the pipeline rejects a collection with missing pages.
+Os arquivos só são gravados depois que todas as páginas foram baixadas. Na leitura, o pipeline rejeita uma coleta com páginas faltando.
 
-The ranking can change while the pages are being requested. An anime repeated across pages is stored once, but one that moves to a page already read can be missed.
+O ranking pode mudar enquanto as páginas são pedidas. Um anime repetido entre páginas é salvo uma vez só, mas um anime que passe para uma página já lida pode ficar de fora.
 
-## Rate Limiting
+## Limite de requisições
 
-The public limit is 4 requests per second and 120 per minute. The pipeline waits 1 second between pages, which keeps it below both.
+O limite público é de 4 requisições por segundo e 120 por minuto. O pipeline espera 1 segundo entre as páginas, o que o mantém abaixo dos dois.
 
-Connection failures and temporary errors (HTTP 429, 500, 502, 503 and 504) are retried up to 3 times, with increasing waits. Other errors stop the pipeline.
+Falhas de conexão e erros temporários (HTTP 429, 500, 502, 503 e 504) têm até 3 novas tentativas, com esperas crescentes. Outros erros interrompem o pipeline.
 
-## Historical Data
+## Dados históricos
 
-The API only returns current data. A day without a collection cannot be recovered later, so the pipeline refuses to extract for any date other than today.
+A API só devolve dados atuais. Um dia sem coleta não pode ser recuperado depois, por isso o pipeline se recusa a extrair dados para uma data diferente de hoje.
 
-## Entities
+## Entidades
 
-| Entity | JSON Path |
-|---------|-----------|
-| Anime | `data[]` |
-| Genre | `data[].genres[]` |
-| Studio | `data[].studios[]` |
-| Theme | `data[].themes[]` |
+| Entidade | Caminho no JSON |
+| -------- | --------------- |
+| Anime    | `data[]` |
+| Gênero   | `data[].genres[]` |
+| Estúdio  | `data[].studios[]` |
+| Tema     | `data[].themes[]` |
 
-## Fields Used
+## Campos usados
 
 ### Anime
 
@@ -92,7 +88,7 @@ The API only returns current data. A day without a collection cannot be recovere
 - year
 - rating
 
-### Daily Snapshot
+### Snapshot diário
 
 - score
 - scored_by
@@ -101,24 +97,24 @@ The API only returns current data. A day without a collection cannot be recovere
 - members
 - favorites
 
-### Genre
+### Gênero
 
 - mal_id
 - name
 
-### Studio
+### Estúdio
 
 - mal_id
 - name
 
-### Theme
+### Tema
 
 - mal_id
 - name
 
-## Out of Scope
+## Fora do escopo
 
-The following fields are kept in the raw JSON but not loaded into the database (main examples):
+Estes campos ficam no JSON bruto, mas não são carregados no banco (principais exemplos):
 
 - images
 - trailer
@@ -131,25 +127,25 @@ The following fields are kept in the raw JSON but not loaded into the database (
 - demographics
 - explicit_genres
 
-Reasons:
+Motivos:
 
-- They are not part of the proposed relational model.
-- They are not needed for the planned analytical queries.
-- They increase implementation complexity without contributing to the learning objectives.
+- Não fazem parte do modelo relacional proposto.
+- Não são necessários para as consultas analíticas planejadas.
+- Aumentam a complexidade sem contribuir para os objetivos de aprendizado.
 
-## Observations
+## Observações
 
-`mal_id` values are not sequential: many IDs do not exist and return HTTP 404. On Tenrai, for example, `/anime/1` exists and `/anime/10` does not.
+Os valores de `mal_id` não são sequenciais: vários IDs não existem e devolvem HTTP 404. Na Tenrai, por exemplo, `/anime/1` existe e `/anime/10` não.
 
-For this reason, the pipeline retrieves data from the `/top/anime` endpoint using pagination instead of iterating over individual anime IDs.
+Por isso, o pipeline busca os dados em `/top/anime`, com paginação, em vez de percorrer os IDs um a um.
 
-## Design Decisions
+## Decisões de projeto
 
-- Use `/top/anime` as the ingestion source.
-- Retrieve data using pagination.
-- Preserve the original JSON responses in the Bronze layer.
-- Use `mal_id` as the natural key.
-- Model Anime, Genre, Studio, Theme, their relationships, and a daily snapshot of the metrics.
-- Keep characters, reviews, recommendations, and other entities outside the MVP scope.
-- Store the relational model in PostgreSQL (Silver layer).
-- Perform analytical queries directly in SQL (Gold layer, planned).
+- Usar `/top/anime` como fonte da ingestão.
+- Buscar os dados com paginação.
+- Preservar as respostas JSON originais na camada Bronze.
+- Usar `mal_id` como chave natural.
+- Modelar animes, gêneros, estúdios, temas, seus relacionamentos e um snapshot diário das métricas.
+- Deixar personagens, resenhas, recomendações e outras entidades fora do MVP.
+- Armazenar o modelo relacional no PostgreSQL (camada Silver).
+- Fazer as consultas analíticas diretamente em SQL (camada Gold, planejada).
