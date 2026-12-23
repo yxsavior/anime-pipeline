@@ -122,6 +122,8 @@ anime-pipeline/
 - A API só devolve dados atuais: um dia sem coleta não pode ser recuperado
 - Um tipo de anime que não esteja previsto no schema interrompe a carga, sem gravar nada
 - Um anime que mude de página durante a coleta pode ficar de fora naquele dia
+- Os 1000 animes seguem a ordem da API (nota e, no empate, `mal_id`), então alguns com a nota de corte podem ficar de fora
+- Em dias com duas coletas, o snapshot mantém todos os animes vistos no dia e pode ter mais de 1000 linhas
 - Se o agendamento do GitHub atrasar para depois da meia-noite, a coleta recebe a data do dia seguinte
 - Reprocessar uma data antiga pode restaurar nomes antigos de gêneros, temas e estúdios
 - Mudanças em tabelas já existentes são manuais, sem ferramenta de migração
