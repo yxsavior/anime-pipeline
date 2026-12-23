@@ -21,6 +21,10 @@ class Settings:
     REQUEST_DELAY = 1
     MAX_PAGES = 40
 
+    # Validation
+    # a coleta normal tem 1000; a folga cobre animes repetidos entre páginas
+    MIN_ANIMES = 900
+
     # Directories
     PROJECT_ROOT = Path(__file__).resolve().parent.parent
     RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"

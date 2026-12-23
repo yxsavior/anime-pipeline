@@ -4,12 +4,29 @@ from pathlib import Path
 from src.config import settings
 
 
+def read_raw_pages(folder):
+    pages = []
+
+    # para na primeira página que faltar
+    while (file_path := folder / f"top_anime_page_{len(pages) + 1}.json").exists():
+        with open(file_path, encoding="utf-8") as f:
+            pages.append(json.load(f))
+
+    if not pages:
+        raise FileNotFoundError(f"No raw files found in {folder}")
+
+    has_next_page = pages[-1]["pagination"]["has_next_page"]
+    if has_next_page and len(pages) < settings.MAX_PAGES:
+        raise ValueError(
+            f"Incomplete raw data in {folder}: page {len(pages) + 1} is missing"
+        )
+
+    return pages
+
+
 def transform_data(run_date):
 
-    json_folder_path = Path(settings.RAW_DATA_DIR) / run_date
-
-    if not any(json_folder_path.glob("*.json")):
-        raise FileNotFoundError(f"No raw files found in {json_folder_path}")
+    pages = read_raw_pages(Path(settings.RAW_DATA_DIR) / run_date)
 
     animes = []
     genres = []
@@ -25,11 +42,8 @@ def transform_data(run_date):
     theme_ids = set()
     studio_ids = set()
 
-    for file_path in sorted(json_folder_path.glob("*.json")):
-        with open(file_path, encoding="utf-8") as f:
-            data = json.load(f)
-
-        animes_data = data["data"]
+    for page in pages:
+        animes_data = page["data"]
 
         for anime in animes_data:
             anime_id = anime["mal_id"]
